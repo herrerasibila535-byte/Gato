@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GENESIS // SYSTEM LINK</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --c-cyan: #00f3ff;
+    --c-purple: #bc13fe;
+    --c-white: #e0faff;
+    --c-dark: #050508;
+    --bg-hud: rgba(2, 4, 8, 0.6);
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--c-dark);
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--c-cyan);
+    user-select: none;
+}
+
+/* FX */
+.screen-layer {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 10;
+}
+.scanlines {
+    background: repeating-linear-gradient(
+        0deg,
+        rgba(0,0,0,0.1) 0px,
+        rgba(0,243,255,0.03) 1px,
+        transparent 2px,
+        transparent 4px
+    );
+}
+.vignette {
+    background: radial-gradient(circle, transparent 50%, rgba(0,0,0,0.8) 120%);
+}
+
+/* HUD */
+.hud-container {
+    position: absolute; inset: 0;
+    padding: 2rem;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 20;
+}
+
+/* Header */
+.hud-top {
+    display: flex;
+    justify-content: space-between;
+    border-top: 2px solid var(--c-cyan);
+    padding-top: 10px;
+}
+h1 {
+    margin: 0;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 2.5rem;
+    letter-spacing: 0.2rem;
+    text-shadow: 0 0 10px var(--c-cyan);
+}
+.sub-data {
+    font-size: 0.8rem;
+    text-align: right;
+}
+
+/* Panels */
+.hud-middle { flex-grow: 1; position: relative; }
+
+.panel {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 280px;
+    background: var(--bg-hud);
+    border: 1px solid rgba(0,243,255,0.3);
+    padding: 15px;
+    backdrop-filter: blur(4px);
+}
+.panel-left { left: 0; border-left: 4px solid var(--c-purple); }
+.panel-right { right: 0; border-right: 4px solid var(--c-cyan); text-align: right; }
+
+.data-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.val { color: var(--c-white); }
+
+/* Console */
+.console-box {
+    margin-top: 15px;
+    height: 80px;
+    overflow: hidden;
+    font-size: 0.75rem;
+    border-left: 2px solid var(--c-purple);
+    padding-left: 8px;
+}
+.log-line::before { content: ">> "; color: var(--c-purple); }
+
+/* Footer */
+.hud-bottom {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--c-cyan);
+    padding-bottom: 10px;
+}
+.spectrum { display: flex; gap: 3px; height: 30px; }
+.bar {
+    width: 8px;
+    background: var(--c-cyan);
+    animation: eq 1s infinite alternate;
+}
+@keyframes eq {
+    from { height: 20%; }
+    to { height: 100%; box-shadow: 0 0 8px var(--c-cyan); }
+}
+
+/* Crosshair */
+.crosshair {
+    position: absolute;
+    inset: 50%;
+    transform: translate(-50%, -50%);
+    width: 60px;
+    height: 60px;
+    border: 1px dashed rgba(255,255,255,0.3);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+/* ===== GLITCH HUD ===== */
+@keyframes hud-out {
+    0% { opacity:1; }
+    30% { transform: translateX(2px); filter: contrast(200%); }
+    60% { transform: translateX(-2px); opacity:0.4; }
+    100% { opacity:0; }
+}
+@keyframes hud-in {
+    0% { opacity:0; filter: contrast(300%); }
+    100% { opacity:1; }
+}
+.hud-hidden {
+    animation: hud-out 0.6s steps(2) forwards;
+    pointer-events: none;
+}
+.hud-visible {
+    animation: hud-in 0.5s steps(2) forwards;
+    pointer-events: auto;
+}
+
+/* Secret button */
+.secret-btn {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 30;
+    opacity: 0;
+    pointer-events: none;
+    background: rgba(0,243,255,0.08);
+    border: 1px solid var(--c-cyan);
+    color: var(--c-cyan);
+    padding: 10px 18px;
+    letter-spacing: 0.25em;
+}
+.secret-btn.visible {
+    opacity: 1;
+    pointer-events: auto;
+    box-shadow: 0 0 20px var(--c-cyan);
+}
+</style>
+</head>
+
+<body>
+
+<div class="screen-layer scanlines"></div>
+<div class="screen-layer vignette"></div>
+<div class="crosshair"></div>
+
+<button id="secretHUD" class="secret-btn">CLEAR VIEW</button>
+
+<div class="hud-container hud-visible">
+    <div class="hud-top">
+        <h1>ORION // NEXUS</h1>
+        <div class="sub-data">COORDS 44.902.1<br>SPECTRAL A<br>TEMP 4500K</div>
+    </div>
+
+    <div class="hud-middle">
+        <div class="panel panel-left">
+            <div>/// SYSTEM</div>
+            <div class="data-row"><span>CORE</span><span class="val">98%</span></div>
+            <div class="console-box">
+                <div class="log-line">Initializing</div>
+                <div class="log-line">Link stable</div>
+            </div>
+        </div>
+
+        <div class="panel panel-right">
+            <div>/// ORBITAL</div>
+            <div class="data-row"><span>TARGET</span><span class="val">ALPHA-9</span></div>
+            <div class="data-row"><span>DIST</span><span class="val">9.38 AU</span></div>
+        </div>
+    </div>
+
+    <div class="hud-bottom">
+        <div class="spectrum">
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+        <div>SYSTEM READY_</div>
+    </div>
+</div>
+
+<script type="importmap">
+{
+ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020205);
+
+const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 1000);
+camera.position.z = 10;
+
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const planet = new THREE.Mesh(
+ new THREE.IcosahedronGeometry(2.5, 40),
+ new THREE.MeshStandardMaterial({
+  color: 0x000000,
+  metalness: 0.9,
+  roughness: 0.4,
+  emissive: 0x001133
+ })
+);
+scene.add(planet);
+
+scene.add(new THREE.PointLight(0x00f3ff, 100).position.set(2,2,2));
+scene.add(new THREE.AmbientLight(0x404040));
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(
+ new THREE.Vector2(innerWidth, innerHeight),
+ 2, 0.4, 0.85
+));
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.autoRotate = true;
+
+function animate() {
+ requestAnimationFrame(animate);
+ planet.rotation.y += 0.002;
+ controls.update();
+ composer.render();
+}
+animate();
+
+/* ===== HUD SECRET LOGIC ===== */
+const hud = document.querySelector(".hud-container");
+const btn = document.getElementById("secretHUD");
+let visible = true;
+let timer;
+
+const start = () => {
+ timer = setTimeout(()=>btn.classList.add("visible"), 650);
+};
+const end = () => clearTimeout(timer);
+
+window.addEventListener("mousedown", start);
+window.addEventListener("touchstart", start);
+window.addEventListener("mouseup", end);
+window.addEventListener("touchend", end);
+
+btn.onclick = () => {
+ hud.className = "hud-container " + (visible ? "hud-hidden" : "hud-visible");
+ btn.textContent = visible ? "RESTORE HUD" : "CLEAR VIEW";
+ visible = !visible;
+ setTimeout(()=>btn.classList.remove("visible"), 300);
+};
+</script>
+
+</body>
+</html>
